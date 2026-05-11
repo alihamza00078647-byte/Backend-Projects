@@ -1,18 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+<%- include('./partials/head') %>
+
+
 </head>
 <body>
     <h1 class="text-center text-4xl text-red-500 mt-5">Converted IMAGE</h1>
     
-    <img src="<%= ImageUrl %>" alt="Not found">
+    <h1 class="text-center text-4xl text-yellow-500 mt-5"><%= message %></h1>
+
+    <img class="h-[70%] w-[70%] border-2 border-black object-cover" src="<%= ImageUrl %>" alt="Not found">
     
-    <form action="/download" method="get">
-        <button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+    <form action="/download" method="post">
+        <input type="text" name="DownloadImage" hidden value="<%= ImageUrl %>">
+        <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
             Download
         </button>
     </form>
