@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Converter | Azeem Tools</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-100 to-slate-300 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-lg bg-white/80 backdrop-blur-md border border-white/30 rounded-[2rem] shadow-2xl p-8 md:p-12 text-center">
+        
+        <header class="mb-10">
+            <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight flex gap-2 justify-center">
+                Image<span class="text-[#ff385c]">Converter</span>
+            </h1>
+            <p class="text-slate-500 mt-2 text-sm">Convert your images to PNG, JPG, or ICO instantly.</p>
+        </header>
+
+        <form action="/convert" method="post" enctype="multipart/form-data">
+
+            <div id="drop-zone" class="group border-2 border-dashed border-slate-200 bg-white/50 rounded-2xl p-10 cursor-pointer transition-all duration-300 hover:border-[#ff385c] hover:bg-[#ff385c]/5 mb-8">
+                <div class="flex justify-center mb-4 transition-transform duration-300 group-hover:scale-110">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ff385c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                </div>
+                <p class="font-semibold text-slate-700">Click to upload or drag and drop</p>
+                <span class="text-xs text-slate-400 mt-1 block">Supports PNG, JPG, WebP, SVG</span>
+                
+                <input type="file" id="file-input" hidden name="photo"
+                accept="image/png, image/jpg, image/jpeg, image/webp">
+            </div>
+
+            <div class="flex flex-col gap-4">
+                <div class="flex items-center justify-between bg-white border border-slate-100 px-5 py-3 rounded-xl shadow-sm">
+                    <label class="text-sm font-medium text-slate-600">Target Format:</label>
+                    <select id="format" name="format" class="bg-transparent font-bold text-[#ff385c] outline-none cursor-pointer">
+                        <option  selected value="png">PNG</option>
+                        <option value="jpg">JPG</option>
+                        <option value="webp">WebP</option>
+                        <option value="jpeg">JPEG</option>
+                        <option value="ico">ICO (Favicon)</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="w-full bg-[#ff385c] text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-[#ff385c]/30 transition-all duration-200 hover:bg-[#e31c5f] hover:-translate-y-0.5 active:scale-95">
+                    Convert Now
+                </button>
+            </div>
+        </form>
+
+        <footer class="mt-8">
+            <p class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">
+                Secure & Private: Processing happens in your browser
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Simple trigger for file input when clicking drop zone
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        
+        dropZone.addEventListener('click', () => fileInput.click());
+    </script>
+</body>
+</html>
