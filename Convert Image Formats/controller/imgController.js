@@ -15,6 +15,8 @@ const randomName = () => {
     return name;
 };
 
+
+// Autometically deletes files
 cron.schedule('0 * * * *', async () => { // 0 means -> Run in one hour (* stars -> in one Minute)
     console.log("Start Work");
     const folderPathToDelete = path.join(rootDir, 'public');
@@ -39,10 +41,6 @@ cron.schedule('0 * * * *', async () => { // 0 means -> Run in one hour (* stars 
         console.error('Cron job error:', err);
     }
 });
-
-
-
-
 
 
 exports.getImage = async (req, res, next) => {
@@ -119,7 +117,6 @@ exports.getImage = async (req, res, next) => {
 }
 
 
-
 exports.postDownloadedImage = (req, res, next) => {
     const {DownloadImage} = req.body;
     
@@ -131,33 +128,3 @@ exports.postDownloadedImage = (req, res, next) => {
         }
     })
 }
-
-
-
-/** const cron = require('node-cron');
-const fs = require('fs');
-const path = require('path');
-
-// Har ghante check karega (0 * * * *)
-cron.schedule('0 * * * *', () => {
-    const folderPath = path.join(__dirname, 'public');
-    const now = Date.now();
-    const expiryTime = 60 * 60 * 1000; // 1 hour
-
-    fs.readdir(folderPath, (err, files) => {
-        if (err) return console.log(err);
-
-        files.forEach(file => {
-            const filePath = path.join(folderPath, file);
-            
-            // File ki stats (creation time) check karein
-            const stats = fs.statSync(filePath);
-            const fileAge = now - stats.mtimeMs;
-
-            if (fileAge > expiryTime) {
-                fs.unlinkSync(filePath);
-                console.log(`Cron: Deleted old file ${file}`);
-            }
-        });
-    });
-}); */
