@@ -1,5 +1,5 @@
 import {Router} from "express";
-import {getMe, logout, logoutAll, refreshToken, register} from "../Controller/userController.js";
+import {getMe, login, logout, logoutAll, refreshToken, register} from "../Controller/userController.js";
 
 
 
@@ -9,6 +9,14 @@ const userRouter = Router();
  * POST /api/auth/register
  */
 userRouter.post('/register', register);
+
+
+/**
+ * POST /api/auth/login
+ */
+userRouter.post('/login', login);
+
+
 
 /**
  * GET /api/auth/get-me

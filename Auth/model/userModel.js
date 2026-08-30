@@ -15,6 +15,10 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: [true, "Email is Required"]
+    },
+    verified: {
+        type: Boolean,
+        default: false
     }
 });
 
