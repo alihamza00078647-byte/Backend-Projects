@@ -12,7 +12,7 @@ const optSchema = new mongoose.Schema({
         ref: "user",
         required: [true, "User is Required"]
     },
-    optHash: {
+    otpHash: {
         type: String,
         required: [true, "Opt Hash is Required"],
     }

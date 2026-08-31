@@ -24,7 +24,7 @@ transporter.verify((error, success) => {
 });
 
 
-export const sendEmail = async (to, subject, text) => {
+export const sendEmail = async (to, subject, text, html) => {
     try {
         
         const info = await transporter.sendMail({
@@ -32,7 +32,7 @@ export const sendEmail = async (to, subject, text) => {
             to, //list of receiver
             subject, // subject line
             text,   // plain text line
-            html    // html body
+            html,    // html body
         });
 
         console.log("Message Send: %s", info.messageId);

@@ -1,6 +1,6 @@
+import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import userModel from "../model/userModel.js";
 import config from "../src/config/config.js"; // path check kar lena
 import sessionModel from "../model/sessionModel.js";
@@ -29,7 +29,7 @@ export const register = async (req, res) => {
         const User = await userModel.create({ name, email, password: hashedPassword });
 
         const otp = generateOTP();
-        const htmlopt = getOTPHtml(otp);
+        const htmlotp = getOTPHtml(otp);
 
         const otpHash = await bcrypt.hash(otp, saltRounds);
 
@@ -40,8 +40,7 @@ export const register = async (req, res) => {
             // expiresAt: new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
         });
 
-        await sendEmail(email, `Your OTP Code ${otp}`, htmlopt);
-
+        await sendEmail(email, `Your OTP Code ${otp}`, htmlotp);
 
         // Session ID pehle se generate kar lo, taake token mein include kar sakein
         // const sessionId = new mongoose.Types.ObjectId();
@@ -91,59 +90,64 @@ export const register = async (req, res) => {
 // login
 export const login = async (req, res) => {
     
+    try {
     
-    const {email, password} = req.body;
+        const {email, password} = req.body;
 
-    if (!email || !password) {
-        return res.json({message: "fill all details"});
+        if (!email || !password) {
+            return res.json({message: "fill all details"});
+        }
+
+        const user = await userModel.findOne({email});
+
+        if (!user) {
+            return res.json({message: "Register first please!"});
+        }
+
+        if (!user.verified) {
+            return res.json({message: "Please verify your email first!"});
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+
+        if (!isPasswordValid) {
+            return res.json({message: "Invalid Credentials!"});
+        }
+
+        // create a refresh token
+        const refreshToken = jwt.sign({id: user._id}, config.JWT_SECRET, {expiresIn: "7d"});
+
+        const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
+
+        // create a session
+        const session = await sessionModel.create({
+            user: user._id,
+            refreshTokenHash,
+            ip: req.ip,
+            userAgent: req.headers["user-agent"]
+        });
+
+        const accessToken = jwt.sign({id: user._id, sessionId: session._id}, config.JWT_SECRET, {expiresIn: "15m"});
+
+        res.cookie("refreshToken", refreshToken, {
+            httpOnly: true,
+            secure: true,
+            sameSite: "strict",
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        });
+
+        res.json({
+            message: "Login Successfully",
+            user: {
+                name: user.name,
+                email: user.email
+            },
+            accessToken
+        })
+
+    } catch (error) {
+        res.json({message: "Error occurred while logging in", error: error.message});      
     }
-
-    const user = await userModel.findOne({email});
-
-    if (!user) {
-        return res.json({message: "Register first please!"});
-    }
-    
-    if (!user.verified) {
-        return res.json({message: "Please verify your email first!"});
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-
-    if (!isPasswordValid) {
-        return res.json({message: "Invalid Credentials!"});
-    }
-
-    // create a refresh token
-    const refreshToken = jwt.sign({id: user._id}, config.JWT_SECRET, {expiresIn: "7d"});
-
-    const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-
-    // create a session
-    const session = await sessionModel.create({
-        user: user._id,
-        refreshTokenHash,
-        ip: req.ip,
-        userAgent: req.headers["user-agent"]
-    });
-
-    const accessToken = jwt.sign({id: user._id, sessionId: session._id}, config.JWT_SECRET, {expiresIn: "15m"});
-
-    res.cookie("refreshToken", refreshToken, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "strict",
-        maxAge: 7 * 24 * 60 * 60 * 1000
-    });
-
-    res.json({
-        message: "Login Successfully",
-        user: {
-            name: user.name,
-            email: user.email
-        },
-        accessToken
-    })
 }
 
 
@@ -264,11 +268,9 @@ export const logout = async (req, res) => {
 
 
 export const logoutAll = async (req, res) => {
-
     try {
-        
-    
-    const refreshToken = req.cookies.refreshToken;
+
+        const refreshToken = req.cookies.refreshToken;
 
         if (!refreshToken) {
             return res.json({ success: false, message: "Refresh Token Not Found" });
@@ -292,33 +294,39 @@ export const logoutAll = async (req, res) => {
 
 
 export const VerifyEmail = async (req, res) => {
-    
     try {
-        
-    
-        const {otp, email} = req.body;
-        
+        const { otp, email } = req.body;
+
         if (!otp || !email) {
-            return res.json({message: "Fill all details"});
+            return res.status(400).json({ message: "Fill all details" });
         }
-    
-        //const otpHash = await bcrypt.hash(otp, 10);
-        const otpRecord = await OTPModel.findOne({email}).sort({createdAt: -1});
-        const otpHash = await bcrypt.compare(otp, otpRecord.optHash);
-    
-        if (!otpHash) {
-            return res.json({message: "Invalid OTP"});
+
+        const otpRecord = await OTPModel.findOne({ email }).sort({ createdAt: -1 });
+
+        if (!otpRecord) {
+            return res.status(400).json({ message: "OTP not found or expired, please request a new one" });
         }
-    
-        const user = await userModel.findByIdAndUpdate(otpHash.user, {
-            verified: true
+
+        const isOtpValid = await bcrypt.compare(otp, otpRecord.otpHash);   // 'optHash' → 'otpHash' fixed
+
+        if (!isOtpValid) {
+            return res.status(400).json({ message: "Invalid OTP" });
+        }
+
+        const user = await userModel.findByIdAndUpdate(
+            otpRecord.user,          // ✅ otpRecord se liya, otpHash se nahi
+            { verified: true },
+            { new: true }             // ✅ updated document milega
+        );
+
+        await OTPModel.deleteMany({ email });
+
+        res.status(200).json({
+            message: "Email Verified Successfully",
+            user: { name: user.name, email: user.email, verified: user.verified }
         });
 
-        // delete all otps user has
-        await OTPModel.deleteMany({email: email});
-
-        res.json({message: "Email Verified Successfully", user: {name: user.name, email: user.email, verified: user.verified}});
     } catch (error) {
-        res.json({message: "Error occurred while verifying email"});
+        res.status(500).json({ message: "Error occurred while verifying email" });
     }
-}
+};

@@ -46,4 +46,10 @@ userRouter.get('/logout-all', logoutAll);
 userRouter.get('/verify-email', VerifyEmail);
 
 
+/**
+ * GET /api/auth/verify-email
+ */
+userRouter.get('/verify-email', VerifyEmail);
+
+
 export default userRouter;
