@@ -5,6 +5,8 @@ import userModel from "../model/userModel.js";
 import config from "../src/config/config.js"; // path check kar lena
 import sessionModel from "../model/sessionModel.js";
 import { sendEmail } from "../services/email.service.js";
+import {generateOTP, getOTPHtml} from "../utils/utils.js";
+import OTPModel from "../model/otpModel.js";
 
 
 
@@ -26,43 +28,58 @@ export const register = async (req, res) => {
 
         const User = await userModel.create({ name, email, password: hashedPassword });
 
-        // Session ID pehle se generate kar lo, taake token mein include kar sakein
-        const sessionId = new mongoose.Types.ObjectId();
+        const otp = generateOTP();
+        const htmlopt = getOTPHtml(otp);
 
-        const refreshToken = jwt.sign(
-            { id: User._id, sessionId },
-            config.JWT_SECRET,
-            { expiresIn: "7d" }
-        );
+        const otpHash = await bcrypt.hash(otp, saltRounds);
 
-        const refreshTokenHash = await bcrypt.hash(refreshToken, saltRounds);
-
-        await sessionModel.create({
-            _id: sessionId,
+        await OTPModel.create({
+            email,
             user: User._id,
-            refreshTokenHash,
-            ip: req.ip,
-            userAgent: req.headers["user-agent"]
+            otpHash,
+            // expiresAt: new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
         });
 
-        const accessToken = jwt.sign(
-            { session: sessionId, id: User._id },
-            config.JWT_SECRET,
-            { expiresIn: "15m" }
-        );
+        await sendEmail(email, `Your OTP Code ${otp}`, htmlopt);
 
-        res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: true,
-            sameSite: "strict",
-            maxAge: 7 * 24 * 60 * 60 * 1000
-        });
+
+        // Session ID pehle se generate kar lo, taake token mein include kar sakein
+        // const sessionId = new mongoose.Types.ObjectId();
+
+        // const refreshToken = jwt.sign(
+        //     { id: User._id, sessionId },
+        //     config.JWT_SECRET,
+        //     { expiresIn: "7d" }
+        // );
+
+        // const refreshTokenHash = await bcrypt.hash(refreshToken, saltRounds);
+
+        // await sessionModel.create({
+        //     _id: sessionId,
+        //     user: User._id,
+        //     refreshTokenHash,
+        //     ip: req.ip,
+        //     userAgent: req.headers["user-agent"]
+        // });
+
+        // const accessToken = jwt.sign(
+        //     { session: sessionId, id: User._id },
+        //     config.JWT_SECRET,
+        //     { expiresIn: "15m" }
+        // );
+
+        // res.cookie("refreshToken", refreshToken, {
+        //     httpOnly: true,
+        //     secure: true,
+        //     sameSite: "strict",
+        //     maxAge: 7 * 24 * 60 * 60 * 1000
+        // });
 
         res.status(201).json({
             success: true,
             message: "Registered Successfully",
-            accessToken,
-            user: { name, email }
+            // accessToken,
+            user: { name, email, verified: User.verified }
         });
 
     } catch (error) {
@@ -87,6 +104,10 @@ export const login = async (req, res) => {
         return res.json({message: "Register first please!"});
     }
     
+    if (!user.verified) {
+        return res.json({message: "Please verify your email first!"});
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
@@ -265,5 +286,39 @@ export const logoutAll = async (req, res) => {
         res.json({ success: true, message: "Logged out from all devices" });
     } catch (error) {
         res.json({ success: false, message: "Error occurred while logging out" });
+    }
+}
+
+
+
+export const VerifyEmail = async (req, res) => {
+    
+    try {
+        
+    
+        const {otp, email} = req.body;
+        
+        if (!otp || !email) {
+            return res.json({message: "Fill all details"});
+        }
+    
+        //const otpHash = await bcrypt.hash(otp, 10);
+        const otpRecord = await OTPModel.findOne({email}).sort({createdAt: -1});
+        const otpHash = await bcrypt.compare(otp, otpRecord.optHash);
+    
+        if (!otpHash) {
+            return res.json({message: "Invalid OTP"});
+        }
+    
+        const user = await userModel.findByIdAndUpdate(otpHash.user, {
+            verified: true
+        });
+
+        // delete all otps user has
+        await OTPModel.deleteMany({email: email});
+
+        res.json({message: "Email Verified Successfully", user: {name: user.name, email: user.email, verified: user.verified}});
+    } catch (error) {
+        res.json({message: "Error occurred while verifying email"});
     }
 }

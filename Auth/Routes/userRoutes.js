@@ -1,5 +1,5 @@
 import {Router} from "express";
-import {getMe, login, logout, logoutAll, refreshToken, register} from "../Controller/userController.js";
+import {getMe, login, logout, logoutAll, refreshToken, register, VerifyEmail} from "../Controller/userController.js";
 
 
 
@@ -38,6 +38,12 @@ userRouter.get('/logout', logout);
  * GET /api/auth/logout-all
  */
 userRouter.get('/logout-all', logoutAll);
+
+
+/**
+ * GET /api/auth/verify-email
+ */
+userRouter.get('/verify-email', VerifyEmail);
 
 
 export default userRouter;
